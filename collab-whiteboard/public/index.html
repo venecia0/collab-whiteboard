@@ -1,90 +1,77 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
   <title>Collaborative Whiteboard</title>
   <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      touch-action: none;
+      font-family: sans-serif;
+    }
+
     canvas {
-      border: 1px solid #000;
       display: block;
-      margin-bottom: 10px;
     }
-    #controls {
-      margin-bottom: 10px;
+
+    #toolbar {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 16px;
+      border-radius: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 18px;
     }
-    label {
-      margin-right: 10px;
+
+    #toolbar input,
+    #toolbar button {
+      font-size: 16px;
+      padding: 8px;
+    }
+
+    #userCount {
+      font-weight: bold;
+      font-size: 18px;
+    }
+
+    @media (max-width: 600px) {
+      #toolbar {
+        flex-direction: row;
+        top: auto;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 16px;
+        padding: 12px;
+      }
+
+      #toolbar input,
+      #toolbar button {
+        font-size: 14px;
+        padding: 6px;
+      }
     }
   </style>
 </head>
 <body>
-  <div id="controls">
-    <label>Color:
-      <input type="color" id="colorPicker" value="#000000">
-    </label>
-    <label>Brush Size:
-      <input type="range" id="brushSize" min="1" max="20" value="2">
-    </label>
-    <button id="clearBtn">Clear</button>
-    <button id="saveBtn">Save</button>
-    <p id="userCount">Users online: 1</p>
+  <div id="toolbar">
+    <div id="userCount">Users online: 1</div>
+    <input type="color" id="colorPicker" value="#000000">
+    <input type="range" id="brushSize" min="1" max="50" value="5">
+    <button id="erase">Erase</button>
+    <button id="undo">Undo</button>
+    <button id="redo">Redo</button>
+    <button id="clear">Clear</button>
   </div>
-
-  <canvas id="board" width="800" height="600"></canvas>
+  <canvas id="board"></canvas>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    const canvas = document.getElementById('board');
-    const ctx = canvas.getContext('2d');
-    let drawing = false;
-    let color = '#000000';
-    let brushSize = 2;
-
-    document.getElementById('colorPicker').addEventListener('input', (e) => {
-      color = e.target.value;
-    });
-
-    document.getElementById('brushSize').addEventListener('input', (e) => {
-      brushSize = parseInt(e.target.value);
-    });
-
-    canvas.addEventListener('mousedown', () => drawing = true);
-    canvas.addEventListener('mouseup', () => drawing = false);
-    canvas.addEventListener('mousemove', (e) => {
-      if (!drawing) return;
-      const x = e.offsetX;
-      const y = e.offsetY;
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, brushSize, brushSize);
-      socket.emit('draw', { x, y, color, brushSize });
-    });
-
-    socket.on('draw', ({ x, y, color, brushSize }) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, brushSize, brushSize);
-    });
-
-    document.getElementById('clearBtn').addEventListener('click', () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      socket.emit('clear');
-    });
-
-    socket.on('clear', () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    });
-
-    socket.on('userCount', (count) => {
-      document.getElementById('userCount').textContent = `Users online: ${count}`;
-    });
-
-    document.getElementById('saveBtn').addEventListener('click', () => {
-      const dataURL = canvas.toDataURL();
-      fetch('/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: dataURL })
-      });
-    });
-  </script>
+  <script src="script.js"></script>
 </body>
 </html>
